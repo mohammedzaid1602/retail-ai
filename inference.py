@@ -5,7 +5,7 @@ from server.retail_ai_environment import RetailAiEnvironment
 from models import RetailAiAction
 
 
-# ✅ REQUIRED: use provided env variables
+# ❗ IMPORTANT: MUST use these EXACT env variables (no fallback here)
 client = OpenAI(
     base_url=os.environ["API_BASE_URL"],
     api_key=os.environ["API_KEY"],
@@ -16,15 +16,13 @@ def get_action_from_llm(obs):
     prompt = f"""
 You are a retail AI agent.
 
-Decide actions for 4 products:
-Return ONLY JSON like:
+Return ONLY JSON:
 {{
-  "price_deltas": [...],
-  "restock_units": [...],
-  "discount_pcts": [...]
+  "price_deltas": [4 values],
+  "restock_units": [4 values],
+  "discount_pcts": [4 values]
 }}
 
-Observation:
 Prices: {obs.prices}
 Stock: {obs.stock_levels}
 Demand: {obs.demand_signals}
@@ -38,19 +36,17 @@ Peak: {obs.is_peak_season}
         temperature=0.2,
     )
 
-    text = response.choices[0].message.content.strip()
+    import json
 
     try:
-        import json
-        data = json.loads(text)
-
+        data = json.loads(response.choices[0].message.content)
         return RetailAiAction(
             price_deltas=data["price_deltas"],
             restock_units=data["restock_units"],
             discount_pcts=data["discount_pcts"],
         )
     except:
-        # fallback (important for stability)
+        # fallback (important)
         return RetailAiAction(
             price_deltas=[0.01, 0.0, 0.0, 0.01],
             restock_units=[10, 10, 5, 5],
@@ -66,8 +62,8 @@ def predict(input_data=None):
     obs = env.reset()
     total_reward = 0
 
-    for _ in range(5):  # keep small for speed
-        action = get_action_from_llm(obs)
+    for _ in range(5):  # keep small
+        action = get_action_from_llm(obs)   # ✅ LLM CALL
 
         obs = env.step(action)
         reward = obs.reward or 0
