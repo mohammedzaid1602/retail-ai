@@ -1,4 +1,4 @@
-from server.environment import RetailAiEnvironment
+from server.retail_ai_environment import RetailAiEnvironment
 from models import RetailAiAction
 
 
