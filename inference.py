@@ -9,12 +9,13 @@ def predict(input_data=None):
     """
 
     env = RetailAiEnvironment()
-    obs = env.reset()
 
+    print("[START] Retail AI Episode", flush=True)
+
+    obs = env.reset()
     total_reward = 0
 
-    for _ in range(10):  # short run (not full 52 steps)
-        # Simple baseline strategy (you can improve later)
+    for _ in range(10):  # short run
         action = RetailAiAction(
             price_deltas=[0.02, -0.01, 0.0, 0.01],
             restock_units=[10, 15, 5, 8],
@@ -22,10 +23,23 @@ def predict(input_data=None):
         )
 
         obs = env.step(action)
-        total_reward += obs.reward or 0
+        reward = obs.reward or 0
+        total_reward += reward
+
+        # ✅ REQUIRED STEP LOG
+        print(
+            f"[STEP] step={obs.step} reward={reward:.2f} profit={obs.total_profit:.2f} roi={obs.roi:.4f}",
+            flush=True
+        )
 
         if obs.done:
             break
+
+    # ✅ REQUIRED END LOG
+    print(
+        f"[END] steps={obs.step} total_reward={total_reward:.2f} final_profit={obs.total_profit:.2f} roi={obs.roi:.4f}",
+        flush=True
+    )
 
     return {
         "status": "success",
@@ -34,3 +48,7 @@ def predict(input_data=None):
         "steps": obs.step,
         "total_reward": total_reward,
     }
+
+
+if __name__ == "__main__":
+    predict()
