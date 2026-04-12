@@ -14,8 +14,6 @@ client = OpenAI(
 
 def get_action_from_llm(obs):
     prompt = f"""
-You are a retail AI agent.
-
 Return ONLY JSON:
 {{
   "price_deltas": [4 values],
@@ -30,29 +28,33 @@ Age: {obs.product_ages_days}
 Peak: {obs.is_peak_season}
 """
 
-    response = client.chat.completions.create(
-        model="gpt-4.1-mini",
-        messages=[{"role": "user", "content": prompt}],
-        temperature=0.2,
-    )
-
-    import json
-
     try:
-        data = json.loads(response.choices[0].message.content)
-        return RetailAiAction(
-            price_deltas=data["price_deltas"],
-            restock_units=data["restock_units"],
-            discount_pcts=data["discount_pcts"],
+        response = client.chat.completions.create(
+            model="gpt-4.1-mini",
+            messages=[{"role": "user", "content": prompt}],
+            temperature=0.2,
         )
-    except:
-        # fallback (important)
+
+        import json
+        content = response.choices[0].message.content
+
+        data = json.loads(content)
+
+        return RetailAiAction(
+            price_deltas=data.get("price_deltas", [0.0, 0.0, 0.0, 0.0]),
+            restock_units=data.get("restock_units", [10, 10, 5, 5]),
+            discount_pcts=data.get("discount_pcts", [0.0, 5.0, 0.0, 5.0]),
+        )
+
+    except Exception as e:
+        # ✅ IMPORTANT: do NOT crash
+        print(f"[STEP] LLM_ERROR: {str(e)[:80]}", flush=True)
+
         return RetailAiAction(
             price_deltas=[0.01, 0.0, 0.0, 0.01],
             restock_units=[10, 10, 5, 5],
             discount_pcts=[0.0, 5.0, 0.0, 5.0],
         )
-
 
 def predict(input_data=None):
     env = RetailAiEnvironment()
